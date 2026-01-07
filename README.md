@@ -1,5 +1,7 @@
 # Podcast Generation System
 
+[![GitHub](https://img.shields.io/badge/GitHub-thebingx/mypodcast-blue.svg)](https://github.com/thebingx/mypodcast)
+
 一个基于 Minimax API 的播客生成系统，可以将文本脚本转换为双人对话播客音频。
 
 ## 功能特性
@@ -30,7 +32,14 @@ mypodcast/
 
 ## 快速开始
 
-### 1. 环境配置
+### 1. 克隆仓库
+
+```bash
+git clone https://github.com/thebingx/mypodcast.git
+cd mypodcast
+```
+
+### 2. 环境配置
 
 ```bash
 # 创建虚拟环境
