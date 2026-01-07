@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Podcast Generator</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        h1 { 
+            color: #333; 
+            text-align: center; 
+            margin-bottom: 30px; 
+        }
+        .upload-area { 
+            border: 2px dashed #ddd; 
+            padding: 30px; 
+            text-align: center; 
+            margin-bottom: 30px; 
+            border-radius: 8px; 
+            background-color: #fafafa; 
+            transition: all 0.3s ease; 
+        }
+        .upload-area:hover, .upload-area.dragover { 
+            border-color: #007bff; 
+            background-color: #f0f8ff; 
+        }
+        .line { 
+            display: flex; 
+            align-items: flex-start; 
+            margin-bottom: 15px; 
+            padding: 15px; 
+            border: 1px solid #e0e0e0; 
+            border-radius: 8px; 
+            background-color: #fff; 
+            transition: all 0.3s ease; 
+        }
+        .line.generated { 
+            background-color: #f0fff0; 
+            border-color: #28a745; 
+        }
+        .line-number { 
+            margin-right: 15px; 
+            font-weight: bold; 
+            min-width: 30px; 
+            color: #666; 
+            align-self: flex-start; 
+            padding-top: 8px; 
+        }
+        .speaker-section { 
+            margin-right: 15px; 
+            min-width: 120px; 
+        }
+        .speaker-switch { 
+            width: 100%; 
+            padding: 8px; 
+            border: 1px solid #ddd; 
+            border-radius: 4px; 
+            background-color: white; 
+        }
+        .text-section { 
+            flex: 1; 
+            margin-right: 15px; 
+        }
+        .text-input { 
+            width: 100%; 
+            padding: 8px; 
+            border: 1px solid #ddd; 
+            border-radius: 4px; 
+            resize: vertical; 
+            min-height: 40px; 
+            font-family: inherit; 
+        }
+        .buttons { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 5px; 
+            min-width: 80px; 
+        }
+        .speaker-buttons { 
+            display: flex; 
+            gap: 5px; 
+            margin-top: 10px; 
+        }
+        button { 
+            padding: 6px 12px; 
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-size: 14px; 
+            transition: all 0.2s ease; 
+        }
+        button:hover { 
+            opacity: 0.8; 
+        }
+        button:disabled { 
+            opacity: 0.5; 
+            cursor: not-allowed; 
+        }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-outline { background-color: transparent; border: 1px solid #007bff; color: #007bff; }
+        .btn-outline:hover { background-color: #007bff; color: white; }
+        .hidden { display: none; }
+        .load-project-section { 
+            margin-bottom: 30px; 
+            padding: 20px; 
+            border: 1px solid #e0e0e0; 
+            border-radius: 8px; 
+            background-color: #fafafa; 
+        }
+        .load-project-section h2 { 
+            margin-top: 0; 
+            color: #333; 
+            font-size: 18px; 
+        }
+        .project-select { 
+            width: 300px; 
+            padding: 8px; 
+            border: 1px solid #ddd; 
+            border-radius: 4px; 
+            margin-right: 10px; 
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #statusMessage {
+            font-weight: bold;
+            color: #333;
+            font-size: 1.2rem;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+        <div id="statusMessage">Processing...</div>
+    </div>
+    <div class="container">
+        <h1>Podcast Generator</h1>
+        
+        <div class="top-row" style="display: flex; gap: 20px; align-items: flex-start; margin-bottom: 30px;">
+            <div class="upload-area" id="uploadArea" style="flex: 2; margin-bottom: 0;">
+                <p>Drag and drop a .txt file here or click to select</p>
+                <input type="file" id="fileInput" accept=".txt" class="hidden">
+            </div>
+
+            <div class="load-project-section" style="flex: 1; margin-bottom: 0; padding: 15px; font-size: 14px;">
+                <h2 style="font-size: 16px; margin-bottom: 10px;">Load Previous</h2>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <select id="projectSelect" class="project-select" style="width: 100%;">
+                        <option value="">Select a project...</option>
+                    </select>
+                    <div style="display: flex; gap: 5px;">
+                        <button id="loadProjectBtn" class="btn-outline" style="flex: 1;">Load</button>
+                        <button id="deleteProjectBtn" class="btn-danger" style="flex: 1; padding: 4px;">Delete</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="dialogueSection">
+            <div style="margin-bottom: 20px; display: flex; gap: 10px;">
+                <button id="addLineBtn" class="btn-primary">Add New Line</button>
+                <button id="cleanAllBtn" class="btn-danger">Clean All</button>
+            </div>
+            <div id="linesContainer"></div>
+            <div class="actions">
+                <button id="generateAllBtn" class="btn-success">Generate All</button>
+                <button id="exportBtn" class="btn-outline hidden">Export</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dialogue = []; 
+        let sessionId = '';
+
+        const projectSelect = document.getElementById('projectSelect');
+        const loadProjectBtn = document.getElementById('loadProjectBtn');
+
+        // Load available projects on page load
+        window.addEventListener('load', loadProjects);
+
+        loadProjectBtn.addEventListener('click', () => {
+            const selectedSessionId = projectSelect.value;
+            if (!selectedSessionId) {
+                alert('Please select a project to load.');
+                return;
+            }
+            
+            fetch(`/project/${selectedSessionId}`)
+            .then(response => response.json())
+            .then(data => {
+                dialogue = data.dialogue;
+                sessionId = data.session_id;
+                renderDialogue();
+                exportBtn.classList.remove('hidden');
+                alert(`Project "${selectedSessionId}" loaded successfully!`);
+            })
+            .catch(error => {
+                console.error('Error loading project:', error);
+                alert('Error loading project. Please try again.');
+            });
+        });
+
+        function loadProjects() {
+            fetch('/projects')
+            .then(response => response.json())
+            .then(data => {
+                projectSelect.innerHTML = '<option value="">Select a project...</option>';
+                data.projects.forEach(project => {
+                    const option = document.createElement('option');
+                    option.value = project.session_id;
+                    option.textContent = `${project.created} (${project.line_count} lines)`;
+                    projectSelect.appendChild(option);
+                });
+            })
+            .catch(error => {
+                console.error('Error loading projects:', error);
+            });
+        }
+
+        // 1. Delete Project functionality
+        document.getElementById('deleteProjectBtn').addEventListener('click', async () => {
+            const sessionId = document.getElementById('projectSelect').value;
+            if (!sessionId) return alert("Please select a project first");
+            
+            if (confirm("Are you sure you want to delete this project? This cannot be undone.")) {
+                try {
+                    const response = await fetch(`/project/${sessionId}`, { method: 'DELETE' });
+                    if (response.ok) {
+                        alert("Project deleted");
+                        loadProjects(); // Refresh the list
+                    }
+                } catch (error) {
+                    console.error('Error deleting project:', error);
+                }
+            }
+        });
+
+        // 2. Clean All functionality
+        document.getElementById('cleanAllBtn').addEventListener('click', () => {
+            if (confirm("Clear all current lines?")) {
+                dialogue = [];
+                renderDialogue();
+            }
+        });
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const dialogueSection = document.getElementById('dialogueSection');
+        const linesContainer = document.getElementById('linesContainer');
+        const generateAllBtn = document.getElementById('generateAllBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const addLineBtn = document.getElementById('addLineBtn');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) handleFile(files[0]);
+        });
+        fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+
+        addLineBtn.addEventListener('click', () => {
+            dialogue.push({"speaker": "夏晓然", "voice_id": "ttv-voice-2025121823580525-ply7ArQc", "text": "", "generated": false});
+            renderDialogue();
+        });
+
+        function handleFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                dialogue = dialogue.concat(data.dialogue.map(line => ({...line, generated: false})));
+                if (!sessionId) {
+                    sessionId = new Date().toISOString().replace(/[:.]/g, '-');
+                }
+                renderDialogue();
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        function renderDialogue() {
+            linesContainer.innerHTML = '';
+            dialogue.forEach((line, index) => {
+                const lineDiv = document.createElement('div');
+                lineDiv.className = `line ${line.generated ? 'generated' : ''}`;
+                
+                const lineNumber = document.createElement('div');
+                lineNumber.className = 'line-number';
+                lineNumber.textContent = `${index + 1}.`;
+                
+                const speakerSection = document.createElement('div');
+                speakerSection.className = 'speaker-section';
+                
+                const speakerSelect = document.createElement('select');
+                speakerSelect.className = 'speaker-switch';
+                speakerSelect.innerHTML = `
+                    <option value="夏晓然" ${line.speaker === '夏晓然' ? 'selected' : ''}>夏晓然</option>
+                    <option value="周知衡" ${line.speaker === '周知衡' ? 'selected' : ''}>周知衡</option>
+                `;
+                speakerSelect.addEventListener('change', () => {
+                    line.speaker = speakerSelect.value;
+                    line.voice_id = speakerSelect.value === '夏晓然' ? 'ttv-voice-2025121823580525-ply7ArQc' : 'ttv-voice-2025121823554925-pyeGDeQW';
+                });
+                
+                const speakerButtons = document.createElement('div');
+                speakerButtons.className = 'speaker-buttons';
+                
+                const regenerateBtn = document.createElement('button');
+                regenerateBtn.textContent = 'Regenerate';
+                regenerateBtn.className = 'btn-secondary';
+                regenerateBtn.addEventListener('click', () => regenerateLine(index));
+                
+                const playBtn = document.createElement('button');
+                playBtn.textContent = 'Play';
+                playBtn.className = 'btn-outline';
+                playBtn.addEventListener('click', () => playLine(index));
+                
+                speakerButtons.appendChild(regenerateBtn);
+                speakerButtons.appendChild(playBtn);
+                
+                speakerSection.appendChild(speakerSelect);
+                speakerSection.appendChild(speakerButtons);
+                
+                const textSection = document.createElement('div');
+                textSection.className = 'text-section';
+                
+                const textInput = document.createElement('textarea');
+                textInput.className = 'text-input';
+                textInput.value = line.text;
+                textInput.addEventListener('input', () => line.text = textInput.value);
+                
+                textSection.appendChild(textInput);
+                
+                const buttonsDiv = document.createElement('div');
+                buttonsDiv.className = 'buttons';
+                
+                const moveUpBtn = document.createElement('button');
+                moveUpBtn.textContent = '↑';
+                moveUpBtn.className = 'btn-secondary';
+                moveUpBtn.disabled = index === 0;
+                moveUpBtn.addEventListener('click', () => moveLine(index, -1));
+                
+                const moveDownBtn = document.createElement('button');
+                moveDownBtn.textContent = '↓';
+                moveDownBtn.className = 'btn-secondary';
+                moveDownBtn.disabled = index === dialogue.length - 1;
+                moveDownBtn.addEventListener('click', () => moveLine(index, 1));
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = '×';
+                deleteBtn.className = 'btn-danger';
+                deleteBtn.addEventListener('click', () => deleteLine(index));
+                
+                buttonsDiv.appendChild(moveUpBtn);
+                buttonsDiv.appendChild(moveDownBtn);
+                buttonsDiv.appendChild(deleteBtn);
+                
+                lineDiv.appendChild(lineNumber);
+                lineDiv.appendChild(speakerSection);
+                lineDiv.appendChild(textSection);
+                lineDiv.appendChild(buttonsDiv);
+                
+                linesContainer.appendChild(lineDiv);
+            });
+        }
+
+        function moveLine(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex >= 0 && newIndex < dialogue.length) {
+                const temp = dialogue[index];
+                dialogue[index] = dialogue[newIndex];
+                dialogue[newIndex] = temp;
+                renderDialogue();
+            }
+        }
+
+        function deleteLine(index) {
+            dialogue.splice(index, 1);
+            renderDialogue();
+        }
+
+        // Helper function to show/hide loading
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const statusMessage = document.getElementById('statusMessage');
+
+        function toggleLoading(show, message = "Processing...") {
+            if (show) {
+                statusMessage.textContent = message;
+                loadingOverlay.classList.remove('hidden');
+            } else {
+                loadingOverlay.classList.add('hidden');
+            }
+        }
+
+        // Updated Generate All Logic
+        generateAllBtn.addEventListener('click', async () => {
+            if (dialogue.length === 0) return;
+
+            if (!sessionId) {
+                sessionId = new Date().toISOString().replace(/[:.]/g, '-');
+            }
+
+            // Show the overlay
+            toggleLoading(true, "Starting generation...");
+
+            try {
+                for (let i = 0; i < dialogue.length; i++) {
+                    // Update the message for the current line
+                    statusMessage.textContent = `Generating line ${i + 1} of ${dialogue.length}...`;
+                    
+                    const line = dialogue[i];
+                    
+                    // Call the API for just this specific line
+                    const response = await fetch('/generate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            lines: [{
+                                ...line,
+                                line_id: i + 1  // Pass the actual line number here
+                            }],
+                            session_id: sessionId 
+                        })
+                    });
+
+                    if (!response.ok) throw new Error(`Failed at line ${i + 1}`);
+
+                    // Mark this specific line as generated in the UI immediately
+                    dialogue[i].generated = true;
+                    renderDialogue(); 
+                }
+
+                exportBtn.classList.remove('hidden');
+                alert('All lines generated successfully!');
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Generation stopped due to an error.');
+            } finally {
+                toggleLoading(false);
+            }
+        });
+
+        // Updated Regenerate Line Logic
+        async function regenerateLine(index) {
+            if (!sessionId) sessionId = new Date().toISOString().replace(/[:.]/g, '-');
+            
+            const line = dialogue[index];
+            toggleLoading(true, `Processing line ${index + 1}...`);
+            
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        session_id: sessionId,
+                        lines: [{
+                            ...line,
+                            line_id: index + 1 // Tell the backend exactly which file to write
+                        }]
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Request failed');
+                
+                line.generated = true;
+                renderDialogue();
+                alert(`Line ${index + 1} updated!`);
+            } catch (error) {
+                console.error('Error:', error);
+            } finally {
+                toggleLoading(false);
+            }
+        }
+
+        function playLine(index) {
+            const audio = new Audio(`/play/${sessionId}/${index + 1}`);
+            audio.play();
+        }
+
+        exportBtn.addEventListener('click', () => {
+            window.open(`/export/${sessionId}`, '_blank');
+        });
+    </script>
+</body>
+</html>
